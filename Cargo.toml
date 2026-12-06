@@ -1,0 +1,16 @@
+[package]
+name = "litematica_sunrise"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+license = "MIT"
+description = "Litematica schematic support for Starling Preview 8"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+mod-api = { package = "sunrise-mod-api", path = ".sunrise/sdk/api/crates/sunrise-mod-api" }
+serde = { version = "1.0.228", features = ["derive"] }
+fastnbt = "2.5.0"
+flate2 = "1.1.5"
