@@ -4,15 +4,15 @@ use mod_api::{
 };
 use std::sync::atomic::{AtomicBool, Ordering};
 
-const ID: &str = "litematica_sunrise";
+const ID: &str = "litematica";
 static OPEN: AtomicBool = AtomicBool::new(false);
 static AUTO_OPENED: AtomicBool = AtomicBool::new(false);
 
 #[derive(Default)]
-struct LitematicaSunrise;
+struct Litematica;
 
 #[mod_api::horizon_mod]
-impl Hooks for LitematicaSunrise {
+impl Hooks for Litematica {
     fn input_key(&self, host: &mut dyn ClientHost, event: &mut InputKeyEvent<'_>) {
         if event.action == KeyAction::Press && event.key == "key.keyboard.f8" && host.playing() {
             if host.mod_screen() == Some(ID) {
@@ -49,7 +49,7 @@ impl Hooks for LitematicaSunrise {
         let y = (height - 94.0) / 2.0;
         event.draw.fill([x, y, panel_width, 94.0], 0xE0181028);
         event.draw.fill([x, y, panel_width, 2.0], 0xFF9B68FF);
-        event.draw.text("Litematica Sunrise", [x + 12.0, y + 12.0], 0xFFFFFFFF, true);
+        event.draw.text("Litematica", [x + 12.0, y + 12.0], 0xFFFFFFFF, true);
         event.draw.text("Starling 0.9.0 | Minecraft 26.3", [x + 12.0, y + 34.0], 0xFFD6C8F2, true);
         event.draw.text("Schematic preview is not implemented yet.", [x + 12.0, y + 54.0], 0xFFFFD58A, true);
         event.draw.text("Press F8 again to close", [x + 12.0, y + 74.0], 0xFFB8A8D0, true);
