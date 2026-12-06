@@ -22,6 +22,7 @@ jobs:
           assert m['name']=='Litematica' and m['native']['game']==n['game']=='26.3'
           assert (p/'src/schematic.rs').exists()
           assert 'pub mod schematic;' in (p/'src/lib.rs').read_text()
+          assert 'parse_sponge_v2' in (p/'src/schematic.rs').read_text()
           print('metadata and schematic core validated')
           PY
       - name: Package .hmod source
