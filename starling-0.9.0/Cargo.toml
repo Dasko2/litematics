@@ -1,7 +1,10 @@
 [package]
 name = "litematica"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 
 [dependencies]
 horizon-mod-api = { path = ".horizon/sdk/api/crates/horizon-mod-api" }
+serde = { version = "1", features = ["derive"] }
+fastnbt = "2.5"
+flate2 = "1.1"
