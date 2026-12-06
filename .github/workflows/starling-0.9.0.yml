@@ -1,4 +1,4 @@
-name: Package Starling 0.9.0 native .hmod
+name: Build Litematica .hmod
 
 on:
   push:
@@ -16,25 +16,27 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Validate native .hmod source
+      - name: Validate Starling 0.9.0 .hmod source
         run: |
           test -f starling-0.9.0/horizon-mod.toml
           test -f starling-0.9.0/Cargo.toml
           test -f starling-0.9.0/src/lib.rs
+          test -f starling-0.9.0/horizon-native.json
           python3 - <<'PY'
           import pathlib, tomllib
           root = pathlib.Path("starling-0.9.0")
           manifest = tomllib.loads((root / "horizon-mod.toml").read_text())
-          assert manifest["id"] == "litematica_sunrise"
+          assert manifest["id"] == "litematica"
+          assert manifest["name"] == "Litematica"
           assert manifest["native"]["game"] == "26.3"
-          print("Native .hmod source structure validated")
+          print("Litematica Starling 0.9.0 .hmod source validated")
           PY
       - name: Package .hmod
         run: |
           cd starling-0.9.0
-          zip -r ../litematica_sunrise_starling_0.9.0.hmod horizon-mod.toml Cargo.toml src
+          zip -r ../litematica-starling-0.9.0.hmod horizon-mod.toml horizon-native.json Cargo.toml src mixins
       - uses: actions/upload-artifact@v4
         with:
-          name: litematica-sunrise-starling-0.9.0-hmod
-          path: litematica_sunrise_starling_0.9.0.hmod
+          name: litematica-starling-0.9.0-hmod
+          path: litematica-starling-0.9.0.hmod
           if-no-files-found: error
