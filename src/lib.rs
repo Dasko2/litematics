@@ -1,4 +1,4 @@
-//! Litematica-style schematic viewer for Starling / Sunrise.
+//! Litematica schematic viewer for Starling.
 pub mod litematic;
 
 use mod_api::client::widgets::Button;
@@ -9,7 +9,7 @@ use mod_api::{
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
-const MOD_ID: &str = "litematica_sunrise";
+const MOD_ID: &str = "litematica";
 const MAX_PREVIEW_BLOCKS: usize = 300;
 
 #[derive(Default)]
@@ -20,7 +20,7 @@ struct PreviewState {
 }
 
 #[derive(Default)]
-pub struct LitematicaSunrise {
+pub struct Litematica {
     preview: Arc<Mutex<PreviewState>>,
 }
 
@@ -121,7 +121,7 @@ fn block_edges(origin: [f64; 3], block: [f64; 3], yaw: f32) -> [WorldLine; 12] {
 }
 
 #[mod_api::sunrise_mod]
-impl Hooks for LitematicaSunrise {
+impl Hooks for Litematica {
     fn input_key(&self, host: &mut dyn ClientHost, event: &mut InputKeyEvent<'_>) {
         if event.action == KeyAction::Press && event.key == "key.keyboard.f8" && host.playing() {
             host.mod_screen_open(MOD_ID);
@@ -136,7 +136,7 @@ impl Hooks for LitematicaSunrise {
             let x = (width - 156.0).max(8.0);
             event.widgets.add_button(Button::new(
                 [x, 8.0, 148.0, 22.0],
-                Text::literal("Litematica Sunrise"),
+                Text::literal("Litematica"),
                 |_, host| {
                     let _ = host.mod_screen_open(MOD_ID);
                 },
