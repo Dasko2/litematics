@@ -145,6 +145,32 @@ pub fn parse(bytes: &[u8]) -> Result<LitematicFile, SchematicError> {
 }
 
 
+
+/// Horizontal schematic transforms. Coordinates are local to the region's minimum corner.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Mirror { #[default] None, X, Z }
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Rotation { #[default] None, Clockwise90, Clockwise180, Clockwise270 }
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct BlockTransform { pub mirror: Mirror, pub rotation: Rotation }
+
+impl BlockTransform {
+    /// Returns the transformed local coordinate and transformed [X, Y, Z] dimensions.
+    pub fn apply(self, mut pos: [i32; 3], size: [i32; 3]) -> ([i32; 3], [i32; 3]) {
+        let [sx, sy, sz] = size.map(|v| v.max(1));
+        if self.mirror == Mirror::X { pos[0] = sx - 1 - pos[0]; }
+        if self.mirror == Mirror::Z { pos[2] = sz - 1 - pos[2]; }
+        match self.rotation {
+            Rotation::None => (pos, [sx, sy, sz]),
+            Rotation::Clockwise90 => ([sz - 1 - pos[2], pos[1], pos[0]], [sz, sy, sx]),
+            Rotation::Clockwise180 => ([sx - 1 - pos[0], pos[1], sz - 1 - pos[2]], [sx, sy, sz]),
+            Rotation::Clockwise270 => ([pos[2], pos[1], sx - 1 - pos[0]], [sz, sy, sx]),
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -199,5 +225,22 @@ mod tests {
             packed_states: None,
         };
         assert!(matches!(region.volume(100), Err(SchematicError::InvalidDimensions)));
+    }
+
+    #[test]
+    fn transforms_rotate_and_mirror_schematic_coordinates() {
+        let rotate = BlockTransform { mirror: Mirror::None, rotation: Rotation::Clockwise90 };
+        assert_eq!(rotate.apply([0, 0, 0], [3, 2, 4]), ([3, 0, 0], [4, 2, 3]));
+        let mirror = BlockTransform { mirror: Mirror::X, rotation: Rotation::None };
+        assert_eq!(mirror.apply([0, 0, 0], [5, 1, 7]).0, [4, 0, 0]);
+    }
+
+    #[test]
+    fn four_quarter_turns_restore_coordinate_and_dimensions() {
+        let transform = BlockTransform { mirror: Mirror::None, rotation: Rotation::Clockwise90 };
+        let (mut pos, mut size) = ([2, 1, 3], [5, 2, 7]);
+        for _ in 0..4 { (pos, size) = transform.apply(pos, size); }
+        assert_eq!(pos, [2, 1, 3]);
+        assert_eq!(size, [5, 2, 7]);
     }
 }
