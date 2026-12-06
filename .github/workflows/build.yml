@@ -1,34 +1,29 @@
-name: Build Litematica mod
+name: Package Litematica for Starling 0.9.0
 
 on:
   push:
-    branches: [main]
+    branches: [starling-0.9.0]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  build:
+  package:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out source
-        uses: actions/checkout@v4
-      - name: Install Linux build dependencies
+      - uses: actions/checkout@v4
+      - name: Package source mod
         run: |
-          sudo apt-get update
-          sudo apt-get install -y libudev-dev libasound2-dev
-      - name: Install Rust
-        uses: dtolnay/rust-toolchain@stable
-      - name: Install Sunrise mod tool
-        run: cargo install --locked --git https://github.com/sunrise-org/sunrise cargo-sunrise-mod
-      - name: Check native mod
-        run: cargo sunrise-mod check
-      - name: Build .smod package
-        run: cargo sunrise-mod build --update-lock
-      - name: Upload .smod artifact
-        uses: actions/upload-artifact@v4
+          mkdir -p package/src
+          cp horizon-mod.toml Cargo.toml README.md package/
+          cp -R src/. package/src/
+          cd package
+          zip -r ../Litematica-Starling-0.9.0.hmod .
+          cd ..
+          unzip -t Litematica-Starling-0.9.0.hmod
+      - uses: actions/upload-artifact@v4
         with:
-          name: litematica-sunrise-smod
-          path: target/sunrise-mod/litematica.smod
+          name: Litematica-Starling-0.9.0
+          path: Litematica-Starling-0.9.0.hmod
           if-no-files-found: error
