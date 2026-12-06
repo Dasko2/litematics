@@ -1,0 +1,11 @@
+id = "litematica_sunrise"
+name = "Litematica Sunrise"
+version = "0.1.0"
+description = "Early native Litematica schematic parser foundation for Starling Preview 8."
+authors = ["Noizzy"]
+license = "MIT"
+side = "client"
+
+[native]
+game = "26.3"
+sunrise = "7a34d592d5da792abe8a003eaab564f2711a83fb"
