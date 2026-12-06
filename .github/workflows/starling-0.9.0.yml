@@ -1,37 +1,30 @@
 name: Build Litematica .hmod
-
 on:
   push:
     branches: [starling-0.9.0]
-    paths:
-      - "starling-0.9.0/**"
-      - ".github/workflows/starling-0.9.0.yml"
+    paths: ["starling-0.9.0/**", ".github/workflows/starling-0.9.0.yml"]
   workflow_dispatch:
-
 permissions:
   contents: read
-
 jobs:
   package:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Validate Starling 0.9.0 .hmod source
+      - name: Validate Starling 0.9.0 source
         run: |
-          test -f starling-0.9.0/horizon-mod.toml
-          test -f starling-0.9.0/Cargo.toml
-          test -f starling-0.9.0/src/lib.rs
-          test -f starling-0.9.0/horizon-native.json
           python3 - <<'PY'
-          import pathlib, tomllib
-          root = pathlib.Path("starling-0.9.0")
-          manifest = tomllib.loads((root / "horizon-mod.toml").read_text())
-          assert manifest["id"] == "litematica"
-          assert manifest["name"] == "Litematica"
-          assert manifest["native"]["game"] == "26.3"
-          print("Litematica Starling 0.9.0 .hmod source validated")
+          import pathlib,tomllib,json
+          p=pathlib.Path('starling-0.9.0')
+          m=tomllib.loads((p/'horizon-mod.toml').read_text())
+          n=json.loads((p/'horizon-native.json').read_text())
+          assert m['id']==n['id']=='litematica'
+          assert m['name']=='Litematica' and m['native']['game']==n['game']=='26.3'
+          assert (p/'src/schematic.rs').exists()
+          assert 'pub mod schematic;' in (p/'src/lib.rs').read_text()
+          print('metadata and schematic core validated')
           PY
-      - name: Package .hmod
+      - name: Package .hmod source
         run: |
           cd starling-0.9.0
           zip -r ../litematica-starling-0.9.0.hmod horizon-mod.toml horizon-native.json Cargo.toml src mixins
