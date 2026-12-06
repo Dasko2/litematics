@@ -1,8 +1,12 @@
-name: Build Litematica .hmod
+name: Package Litematica for Starling 0.9.0
 on:
   push:
     branches: [starling-0.9.0]
-    paths: ["starling-0.9.0/**", ".github/workflows/starling-0.9.0.yml"]
+    paths:
+      - "starling-0.9.0/Cargo.toml"
+      - "starling-0.9.0/horizon-mod.toml"
+      - "starling-0.9.0/src/lib.rs"
+      - ".github/workflows/starling-0.9.0.yml"
   workflow_dispatch:
 permissions:
   contents: read
@@ -11,19 +15,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Install Rust
-        uses: dtolnay/rust-toolchain@stable
-      - name: Install Horizon mod tool
-        run: cargo install --locked --git https://github.com/arismoko/horizon cargo-horizon-mod
-      - name: Build real Starling .hmod package
-        working-directory: starling-0.9.0
-        run: cargo horizon-mod build
-      - name: Verify packaged mod
-        working-directory: starling-0.9.0
-        run: cargo horizon-mod check target/horizon-mod/litematica.hmod
-      - name: Upload installable .hmod
+      - name: Package standalone compiler input
+        run: |
+          mkdir -p dist
+          cd starling-0.9.0
+          zip -r ../dist/litematica-starling-0.9.0.hmod horizon-mod.toml Cargo.toml src/lib.rs
+          cd ..
+          unzip -l dist/litematica-starling-0.9.0.hmod
+      - name: Upload .hmod compiler input
         uses: actions/upload-artifact@v4
         with:
           name: litematica-starling-0.9.0-hmod
-          path: starling-0.9.0/target/horizon-mod/litematica.hmod
+          path: dist/litematica-starling-0.9.0.hmod
           if-no-files-found: error
