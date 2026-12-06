@@ -1,0 +1,30 @@
+name: Build Sunrise mod
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+      - name: Install Sunrise mod tool
+        run: cargo install --locked --git https://github.com/sunrise-org/sunrise cargo-sunrise-mod
+      - name: Check native mod
+        run: cargo sunrise-mod check
+      - name: Build .smod package
+        run: cargo sunrise-mod build --update-lock
+      - name: Upload .smod artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: litematica-sunrise-smod
+          path: target/sunrise-mod/litematica_sunrise.smod
+          if-no-files-found: error
