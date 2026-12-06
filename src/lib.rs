@@ -160,7 +160,7 @@ impl Hooks for LitematicaSunrise {
         let origin = event.view.camera.position;
         let mut lines = Vec::with_capacity(preview.blocks.len() * 12);
         for &block in &preview.blocks {
-            lines.extend(block_edges(origin, block, event.view.camera.y_rot));
+            lines.extend(block_edges(origin, block, event.view.camera.yaw));
         }
         let _ = event.draw.lines(&lines);
     }
