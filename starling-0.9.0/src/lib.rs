@@ -6,6 +6,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 const ID: &str = "litematica_sunrise";
 static OPEN: AtomicBool = AtomicBool::new(false);
+static AUTO_OPENED: AtomicBool = AtomicBool::new(false);
 
 #[derive(Default)]
 struct LitematicaSunrise;
@@ -25,8 +26,16 @@ impl Hooks for LitematicaSunrise {
     }
 
     fn client_tick_pre(&self, host: &mut dyn ClientHost, _: &mut ClientTickPreEvent) {
-        if !host.playing() && OPEN.swap(false, Ordering::Relaxed) {
-            host.mod_screen_close(ID);
+        // Android-friendly first-open: no physical F8 key is required.
+        if host.playing() && !AUTO_OPENED.swap(true, Ordering::Relaxed) {
+            if host.mod_screen_open(ID) {
+                OPEN.store(true, Ordering::Relaxed);
+            } else {
+                AUTO_OPENED.store(false, Ordering::Relaxed);
+            }
+        }
+        if !host.playing() && OPEN.load(Ordering::Relaxed) && host.mod_screen() != Some(ID) {
+            OPEN.store(false, Ordering::Relaxed);
         }
     }
 
