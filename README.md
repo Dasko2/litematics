@@ -23,7 +23,7 @@ A native Sunrise mod project to bring Litematica-style schematic preview and pla
 Install the official `cargo sunrise-mod` tool, then generate the native template for the exact Preview 8 build. Do not hand-write the Sunrise commit in the manifest; the tool pins the matching SDK:
 
 ```sh
-cargo sunrise-mod new litematica-sunrise --template native --sunrise preview-2026.12.05
+cargo sunrise-mod new litematica-sunrise-native --template native --sunrise preview-2026.12.05
 ```
 
 The template creates `sunrise-mod.toml`, `Cargo.toml`, `src/lib.rs`, and the matching local SDK. Keep the generated `sunrise-mod.toml` and the SDK path in `Cargo.toml`; do not commit `.sunrise/`.
