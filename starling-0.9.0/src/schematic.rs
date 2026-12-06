@@ -48,4 +48,80 @@ pub fn parse_sponge_v2(bytes:&[u8],limit:usize)->Result<super::Schematic,Error>{
  Ok(out)
 }
 
-fn decode(r:&Region,count:usize)->Result<Vec<usize>,Error>{ if r.palette.len()==1{return Ok(vec![0;count])} let bits=(usize::BITS-(r.palette.len()-1).leading_zeros()).max(2) as usize;let data=r.packed.as_ref().ok_or(Error::PackedData)?;let mask=(1u64<<bits)-1;let mut out=Vec::with_capacity(count);for i in 0..count{let b=i.checked_mul(bits).ok_or(Error::PackedData)?;let wi=b/64;let off=b%64;let a=*data.get(wi).ok_or(Error::PackedData)? as u64;let mut v=a>>off;if off+bits>64{let c=*data.get(wi+1).ok_or(Error::PackedData)? as u64;v|=c<<(64-off);}out.push((v&mask) as usize);}Ok(out)}
+fn decode(r:&Region,count:usize)->Result<Vec<usize>,Error>{
+ if r.palette.len()==1{return Ok(vec![0;count])}
+ let bits=(usize::BITS-(r.palette.len()-1).leading_zeros()).max(2) as usize;
+ let per=64/bits; if per==0{return Err(Error::PackedData)}
+ let data=r.packed.as_ref().ok_or(Error::PackedData)?;
+ let mask=(1u64<<bits)-1; let mut out=Vec::with_capacity(count);
+ for i in 0..count { let word=*data.get(i/per).ok_or(Error::PackedData)? as u64; let shift=(i%per)*bits; out.push(((word>>shift)&mask) as usize); }
+ Ok(out)
+}
+
+#[derive(Debug,Deserialize)]
+struct VanillaStructure {
+ #[serde(rename="size")] size:Vec<i32>,
+ #[serde(rename="palette")] palette:Vec<State>,
+ #[serde(rename="blocks")] blocks:Vec<VanillaBlock>,
+}
+#[derive(Debug,Deserialize)]
+struct VanillaBlock { #[serde(rename="pos")] pos:Vec<i32>, #[serde(rename="state")] state:i32 }
+
+/// Import vanilla structure NBT files (.nbt), including gzip-compressed files.
+pub fn parse_vanilla_nbt(bytes:&[u8],limit:usize)->Result<super::Schematic,Error>{
+ let raw=inflate(bytes)?;
+ if raw.len()>64*1024*1024{return Err(Error::InvalidDimensions)}
+ let root:VanillaStructure=fastnbt::from_bytes(&raw)?;
+ if root.size.len()!=3 || root.size.iter().any(|v|*v<=0) || root.palette.is_empty(){return Err(Error::InvalidDimensions)}
+ let volume=(root.size[0] as usize).checked_mul(root.size[1] as usize).and_then(|v|v.checked_mul(root.size[2] as usize)).ok_or(Error::InvalidDimensions)?;
+ if volume>limit || root.blocks.len()>limit{return Err(Error::InvalidDimensions)}
+ let mut out=super::Schematic::default();out.name="Vanilla structure".into();out.size=[root.size[0],root.size[1],root.size[2]];
+ for b in root.blocks {
+  if b.pos.len()!=3 || b.state<0{return Err(Error::Index)}
+  let state=root.palette.get(b.state as usize).ok_or(Error::Index)?;
+  if state.name=="minecraft:air"{continue}
+  let p=[b.pos[0],b.pos[1],b.pos[2]];
+  if p.iter().zip(out.size).any(|(v,n)|*v<0||*v>=n){return Err(Error::InvalidDimensions)}
+  let label=state_label(state);
+  *out.materials.entry(label.clone()).or_insert(0)+=1;
+  out.blocks.push(super::Block{pos:p,state:label});
+ }
+ Ok(out)
+}
+
+#[derive(Debug,Deserialize)]
+struct LegacySchematic {
+ #[serde(rename="Width")] width:i16, #[serde(rename="Height")] height:i16, #[serde(rename="Length")] length:i16,
+ #[serde(rename="Blocks")] blocks:Vec<i8>, #[serde(rename="Data")] data:Vec<i8>,
+ #[serde(rename="AddBlocks",default)] add_blocks:Option<Vec<i8>>,
+}
+/// Import classic MCEdit .schematic files. Unknown legacy numeric IDs are preserved.
+pub fn parse_legacy_schematic(bytes:&[u8],limit:usize)->Result<super::Schematic,Error>{
+ let raw=inflate(bytes)?;
+ if raw.len()>64*1024*1024{return Err(Error::InvalidDimensions)}
+ let root:LegacySchematic=fastnbt::from_bytes(&raw)?;
+ let sx=root.width as usize;let sy=root.height as usize;let sz=root.length as usize;
+ let count=sx.checked_mul(sy).and_then(|v|v.checked_mul(sz)).ok_or(Error::InvalidDimensions)?;
+ if sx==0||sy==0||sz==0||count>limit||root.blocks.len()!=count||root.data.len()!=count{return Err(Error::InvalidDimensions)}
+ let mut out=super::Schematic::default();out.name="Legacy schematic".into();out.size=[sx as i32,sy as i32,sz as i32];
+ for i in 0..count {
+  let mut id=root.blocks[i] as u8 as u16;
+  if let Some(add)=&root.add_blocks {let packed=*add.get(i/2).ok_or(Error::PackedData)? as u8;let high=if i%2==0{packed&0x0f}else{packed>>4};id|=(high as u16)<<8;}
+  let meta=root.data[i] as u8;
+  if id==0{continue}
+  let label=format!("legacy:{}:{}",id,meta);
+  let x=(i%sx) as i32;let z=((i/sx)%sz) as i32;let y=(i/(sx*sz)) as i32;
+  *out.materials.entry(label.clone()).or_insert(0)+=1;
+  out.blocks.push(super::Block{pos:[x,y,z],state:label});
+ }
+ Ok(out)
+}
+
+fn inflate(bytes:&[u8])->Result<Vec<u8>,Error>{
+ if bytes.starts_with(&[0x1f,0x8b]){let mut d=flate2::read::GzDecoder::new(Cursor::new(bytes));let mut out=Vec::new();d.read_to_end(&mut out)?;Ok(out)}else{Ok(bytes.to_vec())}
+}
+fn state_label(state:&State)->String{
+ let mut label=state.name.clone();
+ if let Some(properties)=&state.properties {if !properties.is_empty(){label.push('[');for (i,(k,v)) in properties.iter().enumerate(){if i>0{label.push(',')}label.push_str(k);label.push('=');label.push_str(v);}label.push(']');}}
+ label
+}
