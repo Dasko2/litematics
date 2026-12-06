@@ -2,7 +2,7 @@ name: Build Litematica mod
 
 on:
   push:
-    branches: [main, starling-0.9.0]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
