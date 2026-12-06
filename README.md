@@ -2,26 +2,27 @@
 
 A native Sunrise mod project for bringing Litematica-style schematic support to Starling Preview 8 (Minecraft Java 26.3).
 
-> **Current status: native project scaffold committed; not yet compiled or installable.** The repository now has a Sunrise native manifest, a Rust crate entry point, and the renderer-independent `.litematic` parser foundation. It does not yet provide an in-game file picker, schematic preview, transforms, or placement guidance.
+> **Current status: source scaffold only; not yet compiled or installable.** The repository has a Sunrise native manifest, a Rust crate entry point, and a renderer-independent `.litematic` parser foundation. It does not yet provide an in-game file picker, schematic preview, transforms, or placement guidance.
 
 ## Target
 
 - Starling Preview 8, release tag `preview-2026.12.05`.
 - Native Sunrise package: `.smod`.
-- The native manifest pins the exact source commit used by the Preview 8 release.
+- The native manifest pins the exact Sunrise commit used by Preview 8.
 
 ## Build
 
-The project is structured for the official Sunrise native-mod tool:
+Use the official Sunrise mod tool (Rust 1.95 or newer):
 
 ```sh
+cargo install --locked --git https://github.com/sunrise-org/sunrise cargo-sunrise-mod
 cargo sunrise-mod check
 cargo sunrise-mod build --update-lock
 ```
 
-The tool fetches the pinned SDK into `.sunrise/sdk/`, checks the mod against that build, resolves and records registry dependency checksums in `Cargo.lock`, and writes the package to `target/sunrise-mod/litematica_sunrise.smod`.
+The first Sunrise command fetches the pinned SDK into `.sunrise/sdk/`. The API dependency path in `Cargo.toml` matches the official Preview 8 native template. A successful build writes `target/sunrise-mod/litematica_sunrise.smod`.
 
-**Important:** These commands have not been run in this environment. The first successful check/build is still required before this project can be called installable. Do not rename a source archive to `.smod`; that does not create a valid mod.
+**The build has not yet been run here.** Do not rename a source archive to `.smod`; that does not create a valid mod.
 
 ## Implemented source
 
