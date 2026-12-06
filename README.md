@@ -1,45 +1,29 @@
-# Litematica
+# Litematica for Starling 0.9.0
 
-A native Sunrise mod project for bringing Litematica schematic support to Starling Preview 8 (Minecraft Java 26.3).
+A native client-side mod project for Minecraft 26.3 on Starling 0.9.0.
 
-> **Current status: source scaffold only; not yet compiled or installable.** The repository has a Sunrise native manifest, a Rust crate entry point, and a renderer-independent `.litematic` parser foundation. It does not yet provide an in-game file picker, schematic preview, transforms, or placement guidance.
+## Current build
 
-## Target
+This branch targets Starling 0.9.0's Horizon mod API and produces a source .hmod package. It has no native mixin entries or extra Rust crates, so it is intended for Starling's per-mod Compile route.
 
-- Starling Preview 8, release tag `preview-2026.12.05`.
-- Native Sunrise package: `.smod`.
-- The native manifest pins the exact Sunrise commit used by Preview 8.
+## Current features
 
-## Build
+- Reads gzip-compressed or raw NBT .litematic files.
+- Loads the first .litematic file in the instance's litematica/ folder.
+- Shows up to 300 non-air block outlines using Starling's custom world-geometry hook.
+- Touch-friendly mod screen with Load, Clear and Close buttons.
+- Press M in a world to open the mod screen.
+- Bounded NBT parsing and a preview limit for large schematics.
 
-Use the official Sunrise mod tool (Rust 1.95 or newer):
+## Install
 
-```sh
-cargo install --locked --git https://github.com/sunrise-org/sunrise cargo-sunrise-mod
-cargo sunrise-mod check
-cargo sunrise-mod build --update-lock
-```
+1. Put a .litematic file in the Starling instance folder's litematica/ directory.
+2. Import Litematica-Starling-0.9.0.hmod into Starling.
+3. Turn on Litematica in Mods, then use Compile.
+4. Enter a world and press M.
 
-The first Sunrise command fetches the pinned SDK into `.sunrise/sdk/`. The API dependency path in `Cargo.toml` matches the official Preview 8 native template. A successful build writes `target/sunrise-mod/litematica.smod`.
+## Important limits in this first build
 
-**The build has not yet been run here.** Do not rename a source archive to `.smod`; that does not create a valid mod.
+This is an outline-preview foundation, not full Litematica yet. The preview is placed at a fixed world-axis offset near the camera because Starling 0.9.0's custom-geometry view exposes camera position but not camera yaw. It does not yet render real translucent block models, verify placed blocks, offer layers or area saving, or place blocks automatically.
 
-## Implemented source
-
-- `src/litematic.rs`: gzip/raw NBT parsing, metadata/region/palette models, bounded region-volume validation, and packed palette-index decoding foundation.
-- `src/lib.rs`: native mod entry point.
-- `sunrise-mod.toml` and `Cargo.toml`: Preview 8 native project configuration.
-
-## Still to implement
-
-1. Verify packed-state decoding against real `.litematic` fixtures and the exact Litematica packing mode.
-2. Add safe schematic file import and a UI for listing/selecting regions.
-3. Add an in-world translucent schematic preview using documented Sunrise client drawing APIs.
-4. Add rotate/mirror controls and layer visibility.
-5. Add placement hints only; no automatic block placement.
-
-The uploaded Fabric Litematica and MaLiLib JARs are reference material, not libraries that can be loaded by Sunrise. Their behavior must be ported to the Sunrise Rust API.
-
-## Safety and trust
-
-Native mods run with the player's permissions and are not sandboxed. Only build and install source you trust.
+Native code runs with the game's permissions. Build only source you trust.
