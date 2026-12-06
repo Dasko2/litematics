@@ -1,11 +1,11 @@
-name: Package Litematica for Starling 0.9.0
+name: Package native Litematica for Starling 0.9.0
 on:
   push:
     branches: [starling-0.9.0]
     paths:
       - "starling-0.9.0/Cargo.toml"
       - "starling-0.9.0/horizon-mod.toml"
-      - "starling-0.9.0/src/lib.rs"
+      - "starling-0.9.0/src/**"
       - ".github/workflows/starling-0.9.0.yml"
   workflow_dispatch:
 permissions:
@@ -15,16 +15,21 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Package standalone compiler input
+      - name: Validate native mod package
         run: |
-          mkdir -p dist
+          test -f starling-0.9.0/horizon-mod.toml
+          test -f starling-0.9.0/Cargo.toml
+          test -f starling-0.9.0/src/lib.rs
+          test -f starling-0.9.0/src/schematic.rs
+          grep -q '^\[native\]' starling-0.9.0/horizon-mod.toml
+      - name: Package installable native mod source
+        run: |
           cd starling-0.9.0
-          zip -r ../dist/litematica-starling-0.9.0.hmod horizon-mod.toml Cargo.toml src/lib.rs
-          cd ..
-          unzip -l dist/litematica-starling-0.9.0.hmod
-      - name: Upload .hmod compiler input
+          zip -r ../Litematica-Starling-0.9.0.hmod horizon-mod.toml Cargo.toml src
+          unzip -l ../Litematica-Starling-0.9.0.hmod
+      - name: Upload .hmod
         uses: actions/upload-artifact@v4
         with:
-          name: litematica-starling-0.9.0-hmod
-          path: dist/litematica-starling-0.9.0.hmod
+          name: Litematica-Starling-0.9.0
+          path: Litematica-Starling-0.9.0.hmod
           if-no-files-found: error
