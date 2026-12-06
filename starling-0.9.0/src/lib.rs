@@ -1,6 +1,6 @@
 use mod_api::{
     self, ClientHost, ClientTickPreEvent, Flow, Hooks, InputKeyEvent, KeyAction,
-    ScreenRenderPostEvent, Text,
+    ScreenRenderPostEvent,
 };
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -40,26 +40,10 @@ impl Hooks for LitematicaSunrise {
         let y = (height - 94.0) / 2.0;
         event.draw.fill([x, y, panel_width, 94.0], 0xE0181028);
         event.draw.fill([x, y, panel_width, 2.0], 0xFF9B68FF);
-        event.draw.text(
-            Text::literal("Litematica Sunrise"),
-            [x + 12.0, y + 12.0],
-            0xFFFFFFFF,
-        );
-        event.draw.text(
-            Text::literal("Starling 0.9.0 | Minecraft 26.3"),
-            [x + 12.0, y + 34.0],
-            0xFFD6C8F2,
-        );
-        event.draw.text(
-            Text::literal("Schematic preview is not implemented yet."),
-            [x + 12.0, y + 54.0],
-            0xFFFFD58A,
-        );
-        event.draw.text(
-            Text::literal("Press F8 again to close"),
-            [x + 12.0, y + 74.0],
-            0xFFB8A8D0,
-        );
+        event.draw.text("Litematica Sunrise", [x + 12.0, y + 12.0], 0xFFFFFFFF, true);
+        event.draw.text("Starling 0.9.0 | Minecraft 26.3", [x + 12.0, y + 34.0], 0xFFD6C8F2, true);
+        event.draw.text("Schematic preview is not implemented yet.", [x + 12.0, y + 54.0], 0xFFFFD58A, true);
+        event.draw.text("Press F8 again to close", [x + 12.0, y + 74.0], 0xFFB8A8D0, true);
     }
 
     fn screen_key_pressed_pre(
