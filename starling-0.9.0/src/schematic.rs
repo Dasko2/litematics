@@ -15,7 +15,7 @@ pub fn parse(bytes:&[u8],limit:usize)->Result<super::Schematic,Error>{
  let root:Root=fastnbt::from_bytes(&raw)?; let mut out=super::Schematic::default(); out.name=root.metadata.and_then(|m|m.name).unwrap_or_else(||"Imported schematic".into());
  for region in root.regions.values(){ let sx=region.size.x.unsigned_abs() as usize;let sy=region.size.y.unsigned_abs() as usize;let sz=region.size.z.unsigned_abs() as usize; let count=sx.checked_mul(sy).and_then(|v|v.checked_mul(sz)).ok_or(Error::InvalidDimensions)?; if count==0||count>limit||out.blocks.len().saturating_add(count)>limit{return Err(Error::InvalidDimensions)} if region.palette.is_empty(){return Err(Error::Palette)}
  let indices=decode(&region,count)?; let base=out.blocks.len();
- for (i,pi) in indices.into_iter().enumerate(){let st=region.palette.get(pi).ok_or(Error::Index)?;let name=st.name.clone(); let x=(i%sx) as i32;let z=((i/sx)%sz) as i32;let y=(i/(sx*sz)) as i32; if name!="minecraft:air" { *out.materials.entry(name.clone()).or_insert(0)+=1; out.blocks.push(super::Block{pos:[region.position.x+x,region.position.y+y,region.position.z+z],state:name}); }}
+ for (i,pi) in indices.into_iter().enumerate(){let st=region.palette.get(pi).ok_or(Error::Index)?;let name=state_label(st); let x=(i%sx) as i32;let z=((i/sx)%sz) as i32;let y=(i/(sx*sz)) as i32; if name!="minecraft:air" { *out.materials.entry(name.clone()).or_insert(0)+=1; out.blocks.push(super::Block{pos:[region.position.x+x,region.position.y+y,region.position.z+z],state:name}); }}
  let _=base; out.size[0]=out.size[0].max(region.position.x+sx as i32);out.size[1]=out.size[1].max(region.position.y+sy as i32);out.size[2]=out.size[2].max(region.position.z+sz as i32);
  }
  Ok(out)
@@ -124,4 +124,23 @@ fn state_label(state:&State)->String{
  let mut label=state.name.clone();
  if let Some(properties)=&state.properties {if !properties.is_empty(){label.push('[');for (i,(k,v)) in properties.iter().enumerate(){if i>0{label.push(',')}label.push_str(k);label.push('=');label.push_str(v);}label.push(']');}}
  label
+}
+
+
+#[cfg(test)]
+mod tests {
+ use super::*;
+ #[test]
+ fn packed_states_use_non_crossing_longs(){
+  let palette=(0..14).map(|i|State{name:format!("minecraft:test_{i}"),properties:None}).collect();
+  let bits=4usize; let per=64/bits; let mut words=vec![0i64;2];
+  for i in 0..14 { words[i/per] |= (i as i64) << ((i%per)*bits); }
+  let region=Region{position:Pos{x:0,y:0,z:0},size:Pos{x:14,y:1,z:1},palette,packed:Some(words)};
+  assert_eq!(decode(&region,14).unwrap(),(0..14).collect::<Vec<_>>());
+ }
+ #[test]
+ fn block_state_properties_are_kept(){
+  let state=State{name:"minecraft:oak_log".into(),properties:Some(BTreeMap::from([("axis".into(),"x".into())]))};
+  assert_eq!(state_label(&state),"minecraft:oak_log[axis=x]");
+ }
 }
