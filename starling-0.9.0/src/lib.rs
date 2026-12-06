@@ -1,7 +1,7 @@
-//! Litematica core for Starling 0.9.0.
-//! File parsing and schematic analysis are deliberately separated from the game renderer.
-
-pub mod schematic;
+//! Litematica standalone client mod for Starling 0.9.0.
+//! This build intentionally uses only horizon-mod-api so Starling's v0.9.0
+//! standalone mod compiler can compile it. Schematic file parsing/rendering
+//! is not included in this standalone starter.
 
 use std::collections::BTreeMap;
 
@@ -43,28 +43,21 @@ impl Selection {
 pub enum Check { Missing, Correct, Extra }
 pub fn verify(expected:&Schematic, actual:&BTreeMap<[i32;3],String>)->BTreeMap<[i32;3],Check> {
     let mut result=BTreeMap::new();
-    for b in &expected.blocks { result.insert(b.pos,match actual.get(&b.pos) { Some(s) if s==&b.state=>Check::Correct, Some(_)=>Check::Missing, None=>Check::Missing }); }
+    for b in &expected.blocks { result.insert(b.pos,match actual.get(&b.pos) { Some(s) if s==&b.state=>Check::Correct, _=>Check::Missing }); }
     for p in actual.keys() { if !result.contains_key(p) { result.insert(*p,Check::Extra); } }
     result
 }
 
-use mod_api::{self, ClientHost, ClientTickPreEvent, Flow, Hooks, InputKeyEvent, KeyAction, ScreenRenderPostEvent};
-use std::sync::atomic::{AtomicBool, Ordering};
+use mod_api::{self, ClientHost, Hooks, InputKeyEvent, KeyAction, ScreenRenderPostEvent};
 const MOD_ID:&str="litematica";
-static OPEN:AtomicBool=AtomicBool::new(false);
-static AUTO_OPENED:AtomicBool=AtomicBool::new(false);
 #[derive(Default)] struct Litematica;
 #[mod_api::horizon_mod]
 impl Hooks for Litematica {
  fn input_key(&self,host:&mut dyn ClientHost,event:&mut InputKeyEvent<'_>){
   if event.action==KeyAction::Press && event.key=="key.keyboard.f8" && host.playing(){
-   if host.mod_screen()==Some(MOD_ID){host.mod_screen_close(MOD_ID);OPEN.store(false,Ordering::Relaxed);}
-   else if host.mod_screen_open(MOD_ID){OPEN.store(true,Ordering::Relaxed);}
+   if host.mod_screen()==Some(MOD_ID){host.mod_screen_close(MOD_ID);}
+   else { host.mod_screen_open(MOD_ID); }
   }
- }
- fn client_tick_pre(&self,host:&mut dyn ClientHost,_:&mut ClientTickPreEvent){
-  if host.playing() && !AUTO_OPENED.swap(true,Ordering::Relaxed){if host.mod_screen_open(MOD_ID){OPEN.store(true,Ordering::Relaxed);}else{AUTO_OPENED.store(false,Ordering::Relaxed);}}
-  if !host.playing(){OPEN.store(false,Ordering::Relaxed);AUTO_OPENED.store(false,Ordering::Relaxed);}
  }
  fn screen_render_post(&self,host:&dyn ClientHost,event:&mut ScreenRenderPostEvent<'_>){
   if host.mod_screen()!=Some(MOD_ID){return;}
@@ -72,13 +65,10 @@ impl Hooks for Litematica {
   event.draw.fill([x,y,pw,180.0],0xE0181028);event.draw.fill([x,y,pw,2.0],0xFF9B68FF);
   event.draw.text("Litematica",[x+12.0,y+12.0],0xFFFFFFFF,true);
   event.draw.text("Starling 0.9.0 | Minecraft 26.3",[x+12.0,y+34.0],0xFFD6C8F2,true);
-  event.draw.text("Schematic core: enabled",[x+12.0,y+60.0],0xFF9BE7B0,true);
-  event.draw.text("Import: .litematic (NBT/gzip)",[x+12.0,y+82.0],0xFFFFFFFF,true);
-  event.draw.text("Rotate / mirror / selection / verify",[x+12.0,y+104.0],0xFFFFFFFF,true);
-  event.draw.text("Material counting: core ready",[x+12.0,y+126.0],0xFFFFFFFF,true);
-  event.draw.text("F8 close | Escape close",[x+12.0,y+154.0],0xFFB8A8D0,true);
- }
- fn screen_key_pressed_pre(&self,host:&dyn ClientHost,event:&mut mod_api::ScreenKeyPressedPreEvent<'_>)->Flow{
-  if host.mod_screen()==Some(MOD_ID)&&event.key=="key.keyboard.escape"{OPEN.store(false,Ordering::Relaxed);Flow::Cancel}else{Flow::Continue}
+  event.draw.text("Standalone compiler build",[x+12.0,y+60.0],0xFF9BE7B0,true);
+  event.draw.text("Transform / mirror core included",[x+12.0,y+82.0],0xFFFFFFFF,true);
+  event.draw.text("Selection / verification core included",[x+12.0,y+104.0],0xFFFFFFFF,true);
+  event.draw.text("Schematic loading: not yet included",[x+12.0,y+126.0],0xFFFFD080,true);
+  event.draw.text("F8 close",[x+12.0,y+154.0],0xFFB8A8D0,true);
  }
 }
