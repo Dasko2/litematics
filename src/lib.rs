@@ -129,9 +129,25 @@ impl Hooks for LitematicaSunrise {
     }
 
     fn screen_init_post(&self, host: &dyn ClientHost, event: &mut ScreenInitPostEvent<'_>) {
+        // Android players usually have no physical F8 key. Put a real,
+        // touch-friendly entry button on the normal Pause screen.
+        if event.screen.id == "pause" {
+            let width = event.screen.rect[2];
+            let x = (width - 156.0).max(8.0);
+            event.widgets.add_button(Button::new(
+                [x, 8.0, 148.0, 22.0],
+                Text::literal("Litematica Sunrise"),
+                |_, host| {
+                    let _ = host.mod_screen_open(MOD_ID);
+                },
+            ));
+            return;
+        }
+
         if host.mod_screen() != Some(MOD_ID) {
             return;
         }
+
         let state = Arc::clone(&self.preview);
         event.widgets.add_button(Button::new(
             [12.0, 42.0, 190.0, 22.0],
@@ -148,6 +164,13 @@ impl Hooks for LitematicaSunrise {
                     preview.source_name = None;
                     preview.status = "Preview cleared".into();
                 }
+            },
+        ));
+        event.widgets.add_button(Button::new(
+            [12.0, 98.0, 190.0, 22.0],
+            Text::literal("Close"),
+            |_, host| {
+                host.mod_screen_close(MOD_ID);
             },
         ));
     }
