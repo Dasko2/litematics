@@ -1,10 +1,10 @@
 [package]
-name = "mod-litematica_sunrise"
+name = "mod-litematica"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.95"
 license = "MIT"
-description = "Litematica-style schematic support for Starling Preview 8"
+description = "Litematica schematic support for Starling 0.9.0"
 
 [dependencies]
 sunrise-mod-api = { path = ".sunrise/sdk/api/crates/sunrise-mod-api" }
