@@ -24,12 +24,8 @@ pub struct LitematicaSunrise {
     preview: Arc<Mutex<PreviewState>>,
 }
 
-fn schematic_folder() -> PathBuf {
-    mod_api::native_instance_dir().join("litematica")
-}
-
-fn load_first_schematic(state: &Arc<Mutex<PreviewState>>) {
-    let folder = schematic_folder();
+fn load_first_schematic(state: &Arc<Mutex<PreviewState>>, instance_dir: PathBuf) {
+    let folder = instance_dir.join("litematica");
     let result = (|| -> Result<(String, Vec<[f64; 3]>), String> {
         std::fs::create_dir_all(&folder).map_err(|e| format!("Folder error: {e}"))?;
         let mut files = std::fs::read_dir(&folder)
@@ -48,7 +44,7 @@ fn load_first_schematic(state: &Arc<Mutex<PreviewState>>) {
         let mut blocks = Vec::new();
         for region in file.regions.values() {
             let sx = region.size.x.unsigned_abs() as usize;
-            let sy = region.size.y.unsigned_abs() as usize;
+            let _sy = region.size.y.unsigned_abs() as usize;
             let sz = region.size.z.unsigned_abs() as usize;
             let indices = region.decode_palette_indices(MAX_PREVIEW_BLOCKS.saturating_sub(blocks.len()).max(1))
                 .map_err(|e| format!("Could not decode region: {e:?}"))?;
@@ -140,7 +136,7 @@ impl Hooks for LitematicaSunrise {
         event.widgets.add_button(Button::new(
             [12.0, 42.0, 190.0, 22.0],
             Text::literal("Load first .litematic"),
-            move |_, _host| load_first_schematic(&state),
+            move |_, host| load_first_schematic(&state, host.instance_dir()),
         ));
         let state = Arc::clone(&self.preview);
         event.widgets.add_button(Button::new(
@@ -156,16 +152,16 @@ impl Hooks for LitematicaSunrise {
         ));
     }
 
-    fn submit_custom_geometry(&self, view: &WorldRenderView<'_>, draw: &mut dyn WorldDrawContext) {
+    fn submit_custom_geometry(&self, _host: &dyn ClientHost, event: &mut mod_api::SubmitCustomGeometryEvent<'_>) {
         let Ok(preview) = self.preview.lock() else { return };
         if preview.blocks.is_empty() {
             return;
         }
-        let origin = view.camera.position;
+        let origin = event.view.camera.position;
         let mut lines = Vec::with_capacity(preview.blocks.len() * 12);
         for &block in &preview.blocks {
-            lines.extend(block_edges(origin, block, view.camera.yaw));
+            lines.extend(block_edges(origin, block, event.view.camera.y_rot));
         }
-        let _ = draw.lines(&lines);
+        let _ = event.draw.lines(&lines);
     }
 }
