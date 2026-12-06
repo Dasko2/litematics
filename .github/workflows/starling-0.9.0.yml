@@ -1,4 +1,4 @@
-name: Build Starling 0.9.0 native bundle
+name: Package Starling 0.9.0 native .hmod
 
 on:
   push:
@@ -16,27 +16,25 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Validate bundle files
+      - name: Validate native .hmod source
         run: |
-          test -f starling-0.9.0/horizon-native.json
-          test -f starling-0.9.0/mixins/litematica_sunrise/horizon-mixin.toml
+          test -f starling-0.9.0/horizon-mod.toml
+          test -f starling-0.9.0/Cargo.toml
+          test -f starling-0.9.0/src/lib.rs
           python3 - <<'PY'
-          import json, pathlib, tomllib
+          import pathlib, tomllib
           root = pathlib.Path("starling-0.9.0")
-          meta = json.loads((root / "horizon-native.json").read_text())
-          mixin = tomllib.loads((root / "mixins/litematica_sunrise/horizon-mixin.toml").read_text())
-          assert meta["id"] == mixin["mod"]["id"] == "litematica_sunrise"
-          assert meta["game"] == "26.3"
-          for name in ("runtime.rs", "native.rs", "list.rs", "settings.rs", "click.rs"):
-              assert (root / "mixins/litematica_sunrise" / name).is_file()
-          print("Starling 0.9.0 bundle metadata validated")
+          manifest = tomllib.loads((root / "horizon-mod.toml").read_text())
+          assert manifest["id"] == "litematica_sunrise"
+          assert manifest["native"]["game"] == "26.3"
+          print("Native .hmod source structure validated")
           PY
-      - name: Package .hnmod
+      - name: Package .hmod
         run: |
           cd starling-0.9.0
-          zip -r ../litematica_sunrise.hnmod horizon-native.json mixins
+          zip -r ../litematica_sunrise_starling_0.9.0.hmod horizon-mod.toml Cargo.toml src
       - uses: actions/upload-artifact@v4
         with:
-          name: litematica-sunrise-starling-0.9.0
-          path: litematica_sunrise.hnmod
+          name: litematica-sunrise-starling-0.9.0-hmod
+          path: litematica_sunrise_starling_0.9.0.hmod
           if-no-files-found: error
