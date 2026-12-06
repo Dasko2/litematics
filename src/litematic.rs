@@ -143,3 +143,61 @@ pub fn parse(bytes: &[u8]) -> Result<LitematicFile, SchematicError> {
     };
     Ok(fastnbt::from_bytes(&nbt)?)
 }
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn packed(values: &[usize], bits: usize) -> Vec<i64> {
+        let mut words = vec![0u64; (values.len() * bits + 63) / 64];
+        for (i, &value) in values.iter().enumerate() {
+            let start = i * bits;
+            let word = start / 64;
+            let shift = start % 64;
+            words[word] |= (value as u64) << shift;
+            if shift + bits > 64 {
+                words[word + 1] |= (value as u64) >> (64 - shift);
+            }
+        }
+        words.into_iter().map(|word| word as i64).collect()
+    }
+
+    #[test]
+    fn decodes_palette_indices_across_long_boundary() {
+        // Five-bit entries cross a 64-bit boundary at entry 12.
+        let values: Vec<usize> = (0..30).map(|n| (n * 7) % 32).collect();
+        let region = Region {
+            position: BlockPos { x: 0, y: 0, z: 0 },
+            size: BlockPos { x: 30, y: 1, z: 1 },
+            palette: (0..32).map(|n| BlockState {
+                name: format!("test:block_{n}"),
+                properties: None,
+            }).collect(),
+            packed_states: Some(packed(&values, 5)),
+        };
+        assert_eq!(region.decode_palette_indices(100).unwrap(), values);
+    }
+
+    #[test]
+    fn single_entry_palette_needs_no_packed_array() {
+        let region = Region {
+            position: BlockPos { x: 0, y: 0, z: 0 },
+            size: BlockPos { x: 2, y: 2, z: 2 },
+            palette: vec![BlockState { name: "minecraft:air".into(), properties: None }],
+            packed_states: None,
+        };
+        assert_eq!(region.decode_palette_indices(100).unwrap(), vec![0; 8]);
+    }
+
+    #[test]
+    fn rejects_zero_sized_region() {
+        let region = Region {
+            position: BlockPos { x: 0, y: 0, z: 0 },
+            size: BlockPos { x: 0, y: 1, z: 1 },
+            palette: vec![BlockState { name: "minecraft:air".into(), properties: None }],
+            packed_states: None,
+        };
+        assert!(matches!(region.volume(100), Err(SchematicError::InvalidDimensions)));
+    }
+}
