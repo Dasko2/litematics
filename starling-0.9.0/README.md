@@ -1,16 +1,15 @@
-# Litematica Sunrise — Starling 0.9.0
+# Litematica — Starling 0.9.0 standalone build
 
-This folder is the native-source `.hmod` project for Starling 0.9.0 / Minecraft 26.3.
+This package is adapted for Starling 0.9.0's standalone native-mod compiler.
 
-## Current prototype
-- Uses Horizon's native-mod manifest (`horizon-mod.toml`) and pinned game/mixins revisions.
-- Opens a basic Litematica Sunrise screen with F8.
-- Shows the target game version and implementation status.
+## Included
+- Starling 0.9.0 / Minecraft 26.3 target
+- F8 opens a basic Litematica panel
+- Transform (rotation/mirror), selection bounds and verification data structures
+- Only the `horizon-mod-api` dependency; no custom mixins, build script, Cargo features, or extra crates
 
-## Not implemented yet
-This is **not a finished Litematica replacement**. It does not load `.litematic` files, parse palettes, render ghost blocks, support placement/easy-place, or provide a touchscreen shortcut. Those features still need implementation and testing against the pinned Starling build.
+## Not included yet
+This is a **starter build**, not full Litematica. It does not yet import `.litematic`, `.schem`, `.schematic`, or `.nbt` files, render ghost blocks, provide placement guidance, or place blocks. Those require further implementation and testing.
 
-## Install
-The `.hmod` archive contains these files at its root: `horizon-mod.toml`, `Cargo.toml`, and `src/lib.rs`. Import it into Starling 0.9.0, allow native-code compilation only if you trust the source, then use Starling's Mods page to compile it against the pinned game.
-
-Native mods run with the game's permissions. Only install source you trust.
+## Build on Starling
+Import the generated `.hmod` into Starling 0.9.0, then use Options > Mods > Compile on a supported 64-bit ARM build. Starling's compiler must accept and build it before it can be called install-ready.
