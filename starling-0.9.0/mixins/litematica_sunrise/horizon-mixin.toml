@@ -1,18 +1,18 @@
 [mod]
-id = "litematica_sunrise"
+id = "litematica"
 version = "0.1.0"
 priority = 180
 
 [[module]]
 id = "runtime"
 file = "crates/horizon-client/src/game.rs"
-name = "litematica_sunrise"
+name = "litematica"
 source = "runtime.rs"
 
 [[module]]
 id = "native"
 file = "crates/horizon-client/src/game.rs"
-name = "litematica_sunrise_native"
+name = "litematica_native"
 source = "native.rs"
 
 [[injection]]
